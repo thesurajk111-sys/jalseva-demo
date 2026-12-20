@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="mr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JalSeva | Malkapur Water Billing Demo</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{--navy:#12324a;--teal:#087f73;--bg:#f3f7f8;--ink:#183042}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Noto Sans Devanagari",sans-serif;background:var(--bg);color:var(--ink)}
+header{background:linear-gradient(120deg,#12324a,#087f73);color:white;padding:22px 18px}
+header h1{margin:0;font-size:28px}header p{margin:5px 0 0;opacity:.9}
+main{max-width:1100px;margin:auto;padding:16px}.notice{background:#fff7df;border:1px solid #f0d98b;padding:12px;border-radius:12px;font-size:13px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}button,.btn{border:0;border-radius:9px;padding:10px 14px;background:var(--teal);color:white;font-weight:650;cursor:pointer}
+nav button{background:#dce9eb;color:#12324a}nav button.active{background:var(--navy);color:#fff}
+.panel{display:none;background:white;border-radius:14px;padding:16px;box-shadow:0 2px 12px #17384a12;margin-bottom:15px}.panel.active{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.stat{background:#eef7f5;padding:16px;border-radius:12px}.stat b{display:block;font-size:25px;color:var(--teal)}
+label{display:block;font-size:13px;font-weight:650;margin:10px 0 5px}input,select{width:100%;padding:11px;border:1px solid #cbd8dc;border-radius:9px;font:inherit}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}th,td{text-align:left;padding:10px;border-bottom:1px solid #e4ecee}th{background:#f0f6f6}
+.small{font-size:12px;color:#607582}.pill{background:#e2f5ec;color:#176544;padding:3px 8px;border-radius:20px;font-size:12px}
+#qrArea{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:15px;padding:15px;border:1px dashed #9bb6ba;border-radius:12px}
+.receipt{max-width:430px;border:1px solid #cbd8dc;padding:18px;border-radius:12px;margin-top:12px}
+@media(max-width:560px){main{padding:10px}header h1{font-size:24px}table{font-size:12px}th,td{padding:7px}}
+@media print{header,nav,.notice,.no-print{display:none!important}body{background:white}.panel{display:none!important}#receiptPanel{display:block!important;box-shadow:none}.receipt{border:0}}
+</style></head>
+<body>
+<header><h1>💧 JalSeva</h1><p>Malkapur (Karad) · Smart Water Billing Demo</p></header>
+<main>
+<div class="notice"><b>DEMO ONLY / केवळ प्रात्यक्षिक:</b> हा नमुना डेटा वापरतो. हे मलकापूर नगरपरिषदेचे अधिकृत पोर्टल नाही. प्रत्यक्ष वसुली किंवा पेमेंट सुरू नाही.</div>
+<nav class="no-print">
+<button class="active" data-tab="dashboard">Dashboard</button><button data-tab="customers">Customers / ग्राहक</button><button data-tab="billing">Water Bill / बिल</button><button data-tab="qr">QR Code</button><button data-tab="receiptPanel">Receipt / पावती</button>
+</nav>
+<section id="dashboard" class="panel active">
+<h2>Dashboard / मुख्य डॅशबोर्ड</h2><div class="grid">
+<div class="stat">Total Customers / एकूण ग्राहक<b id="count">3</b></div>
+<div class="stat">Demo Bills / नमुना बिले<b id="bills">2</b></div>
+<div class="stat">Paid (Demo) / भरलेले<b id="paid">₹500</b></div>
+<div class="stat">Pending (Demo) / बाकी<b id="pending">₹750</b></div></div>
+<h3>Recent Customers / अलीकडील ग्राहक</h3><div id="recent"></div>
+</section>
+<section id="customers" class="panel">
+<h2>Customer Registration / ग्राहक नोंदणी</h2>
+<div class="row">
+<div><label>Consumer No. / ग्राहक क्रमांक</label><input id="cid" placeholder="उदा. MKP1004"></div>
+<div><label>Name / ग्राहकाचे नाव</label><input id="cname" placeholder="ग्राहकाचे नाव"></div>
+<div><label>Address / पत्ता</label><input id="address" placeholder="घर क्रमांक, परिसर"></div>
+<div><label>Mobile / मोबाईल</label><input id="mobile" inputmode="numeric" placeholder="मोबाईल नंबर"></div>
+</div><p><button onclick="addCustomer()">Add Customer / ग्राहक जोडा</button></p>
+<div id="customerTable"></div>
+</section>
+<section id="billing" class="panel">
+<h2>Monthly Water Bill / मासिक पाणीपट्टी</h2>
+<div class="row"><div><label>Customer / ग्राहक</label><select id="billCustomer"></select></div>
+<div><label>Billing Month / महिना</label><input id="month" type="month"></div>
+<div><label>Meter Reading / मीटर रीडिंग (units)</label><input id="units" type="number" min="0" value="10"></div>
+<div><label>Amount / बिल रक्कम (₹)</label><input id="amount" type="number" min="0" value="500"></div></div>
+<p><button onclick="createBill()">Generate Bill / बिल तयार करा</button></p><div id="billTable"></div>
+</section>
+<section id="qr" class="panel">
+<h2>Permanent Customer QR / कायमस्वरूपी ग्राहक QR</h2>
+<label>Select Customer / ग्राहक निवडा</label><select id="qrCustomer" onchange="makeQR()"></select>
+<div id="qrArea"><div id="qrcode"></div><div><b id="qrName">ग्राहक निवडा</b><p id="qrInfo" class="small">QR मध्ये ग्राहकाचा demo ID असेल.</p><button class="no-print" onclick="window.print()">Print QR / प्रिंट</button></div></div>
+<p class="small">हा QR ग्राहकाची ओळख दाखवणाऱ्या डेमो पेजसाठी आहे. पेमेंट लिंक किंवा अधिकृत बिलरशी जोडलेला नाही.</p>
+</section>
+<section id="receiptPanel" class="panel">
+<h2>Receipt / पावती</h2><label>Select Bill / बिल निवडा</label><select id="receiptBill" onchange="showReceipt()"></select><div id="receipt"></div><p><button class="no-print" onclick="window.print()">Print Receipt / पावती प्रिंट</button></p>
+</section>
+</main>
+<script>
+const demoCustomers=[
+{id:"MKP1001",name:"Demo Customer A",address:"Ward 1, Malkapur",mobile:"9000000001"},
+{id:"MKP1002",name:"Demo Customer B",address:"Ward 2, Malkapur",mobile:"9000000002"},
+{id:"MKP1003",name:"Demo Customer C",address:"Ward 3, Malkapur",mobile:"9000000003"}];
+let customers=JSON.parse(localStorage.getItem("jal_customers")||"null")||demoCustomers;
+let bills=JSON.parse(localStorage.getItem("jal_bills")||"null")||[
+{id:"JB-001",cid:"MKP1001",month:"2026-12",units:10,amount:500,status:"Paid (Demo)"},
+{id:"JB-002",cid:"MKP1002",month:"2026-12",units:15,amount:750,status:"Pending (Demo)"}];
+function save(){localStorage.setItem("jal_customers",JSON.stringify(customers));localStorage.setItem("jal_bills",JSON.stringify(bills));render()}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function addCustomer(){let c={id:cid.value.trim(),name:cname.value.trim(),address:address.value.trim(),mobile:mobile.value.trim()};if(!c.id||!c.name){alert("ग्राहक क्रमांक आणि नाव आवश्यक आहे.");return}if(customers.some(x=>x.id===c.id)){alert("हा ग्राहक क्रमांक आधीपासून आहे.");return}customers.push(c);[cid,cname,address,mobile].forEach(x=>x.value="");save()}
+function createBill(){let c=customers.find(x=>x.id===billCustomer.value);if(!c){alert("ग्राहक निवडा");return}let b={id:"JB-"+String(bills.length+1).padStart(3,"0"),cid:c.id,month:month.value||new Date().toISOString().slice(0,7),units:Number(units.value),amount:Number(amount.value),status:"Pending (Demo)"};bills.push(b);save();receiptBill.value=b.id;showReceipt()}
+function render(){count.textContent=customers.length;billsEl=bills.length;document.getElementById("bills").textContent=billsEl;document.getElementById("paid").textContent="₹"+bills.filter(b=>b.status.startsWith("Paid")).reduce((s,b)=>s+b.amount,0);document.getElementById("pending").textContent="₹"+bills.filter(b=>!b.status.startsWith("Paid")).reduce((s,b)=>s+b.amount,0);
+customerTable.innerHTML=table(["Consumer No.","Name","Address","Mobile"],customers.map(c=>[c.id,c.name,c.address,c.mobile]));
+recent.innerHTML=table(["Consumer No.","Name","Area"],customers.slice(-5).map(c=>[c.id,c.name,c.address]));
+billTable.innerHTML=table(["Bill No.","Consumer","Month","Units","Amount","Status"],bills.map(b=>[b.id,b.cid,b.month,b.units,"₹"+b.amount,b.status]));
+[ billCustomer,qrCustomer].forEach(sel=>{let old=sel.value;sel.innerHTML=customers.map(c=>`<option value="${esc(c.id)}">${esc(c.id)} — ${esc(c.name)}</option>`).join("");if(customers.some(c=>c.id===old))sel.value=old});
+let old=receiptBill.value;receiptBill.innerHTML=bills.map(b=>`<option value="${b.id}">${b.id} — ${b.cid} — ₹${b.amount}</option>`).join("");if(bills.some(b=>b.id===old))receiptBill.value=old;makeQR();showReceipt()}
+function table(head,rows){return `<div style="overflow:auto"><table><thead><tr>${head.map(x=>`<th>${esc(x)}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(x=>`<td>${esc(x)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`}
+function makeQR(){let c=customers.find(x=>x.id===qrCustomer.value);qrcode.innerHTML="";if(!c)return;qrName.textContent=c.name;qrInfo.textContent=c.id+" · "+c.address;let payload=location.href.split("#")[0]+"#customer="+encodeURIComponent(c.id);if(window.QRCode)new QRCode(qrcode,{text:payload,width:150,height:150});else qrcode.textContent="QR library needs internet connection"}
+function showReceipt(){let b=bills.find(x=>x.id===receiptBill.value);if(!b){receipt.innerHTML="";return}let c=customers.find(x=>x.id===b.cid)||{};receipt.innerHTML=`<div class="receipt"><h2>💧 JalSeva</h2><b>Water Bill Receipt / पाणीपट्टी पावती</b><hr><p>Receipt: ${esc(b.id)}</p><p>Consumer: ${esc(c.name)} (${esc(c.id)})</p><p>Month: ${esc(b.month)}</p><p>Meter units: ${esc(b.units)}</p><h2>Amount: ₹${esc(b.amount)}</h2><span class="pill">${esc(b.status)}</span><p class="small">Demo receipt only — not valid for official payment.</p></div>`}
+document.querySelectorAll("nav button").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));document.querySelectorAll(".panel").forEach(x=>x.classList.remove("active"));btn.classList.add("active");document.getElementById(btn.dataset.tab).classList.add("active")}));
+render();
+</script></body></html>
